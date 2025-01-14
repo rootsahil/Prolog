@@ -1,32 +1,18 @@
-% Check if OutputCol is aligned with a pattern starting from InputCol with spacing Dist
-is_multiple_of(OutputCol, InputCol, Dist) :-
-    Dist > 0,  % Avoid division by zero
-    0 is abs(OutputCol - InputCol) mod Dist.
+find_input_colours([(Row1, Col1, Colour1), (Row2, Col2, Colour2)]) :-
+    findall((Row, Col, Colour), (input_colour(Row, Col, Colour), Colour \= black), Colours),
+    Colours = [(Row1, Col1, Colour1), (Row2, Col2, Colour2)].
 
-% Assign alternating colors correctly between two points
-new_colour(Column1, Colour1, Column2, Colour2, OutputCol, OutputColour) :-
-    Distance is abs(Column2 - Column1),
-    Distance > 0,  % Ensure valid distance
-    PosDiff is abs(OutputCol - Column1),
-    (0 is PosDiff mod (2 * Distance) -> OutputColour = Colour1; OutputColour = Colour2).
+% Draws horizontal or vertical lines between the two coloured points
+output_colour(Row, Col, Colour) :-
+    find_input_colours([(Row1, Col1, Colour1), (Row2, Col2, Colour2)]),
+    (
+        % Horizontal line
+        (Row1 = Row2, between(Col1, Col2, Col), Row = Row1, Colour = Colour1);
+        (Row1 = Row2, between(Col2, Col1, Col), Row = Row1, Colour = Colour1);
+        % Vertical line
+        (Col1 = Col2, between(Row1, Row2, Row), Col = Col1, Colour = Colour1);
+        (Col1 = Col2, between(Row2, Row1, Row), Col = Col1, Colour = Colour1)
+    ).
 
-% Generate horizontal lines, extending both ways between two colored points
-output_colour(Row, Column, Colour) :-
-    input_colour(Row, C1, P1),
-    input_colour(Row, C2, P2),
-    P1 \= black, P2 \= black,
-    C1 \= C2,
-    between(min(C1, C2), Column, max(C1, C2)),
-    new_colour(C1, P1, C2, P2, Column, Colour).
-
-% Generate vertical lines, extending both ways between two colored points
-output_colour(Row, Column, Colour) :-
-    input_colour(R1, Column, P1),
-    input_colour(R2, Column, P2),
-    P1 \= black, P2 \= black,
-    R1 \= R2,
-    between(min(R1, R2), Row, max(R1, R2)),
-    new_colour(R1, P1, R2, P2, Row, Colour).
-
-% Default case: unspecified cells are black
+% Default to black if no other condition is satisfied
 output_colour(_, _, black).
