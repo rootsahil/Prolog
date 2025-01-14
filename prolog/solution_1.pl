@@ -1,43 +1,32 @@
-% Helper predicate to find non-black input colours
-find_input_colours([(Row1, Col1, Colour1), (Row2, Col2, Colour2)]) :-
-    findall((Row, Col, Colour), (input_colour(Row, Col, Colour), Colour \= black), Colours),
-    Colours = [(Row1, Col1, Colour1), (Row2, Col2, Colour2)].
+% Check if OutputCol is aligned with a pattern starting from InputCol with spacing Dist
+is_multiple_of(OutputCol, InputCol, Dist) :-
+    Dist > 0,  % Avoid division by zero
+    0 is abs(OutputCol - InputCol) mod Dist.
 
-% Helper predicate to get grid dimensions
-get_grid_dimensions(MaxRow, MaxCol) :-
-    findall(Row, input_colour(Row, _, _), Rows),
-    findall(Col, input_colour(_, Col, _), Cols),
-    max_list(Rows, MaxRow),
-    max_list(Cols, MaxCol).
+% Assign alternating colors correctly between two points
+new_colour(Column1, Colour1, Column2, Colour2, OutputCol, OutputColour) :-
+    Distance is abs(Column2 - Column1),
+    Distance > 0,  % Ensure valid distance
+    PosDiff is abs(OutputCol - Column1),
+    (0 is PosDiff mod (2 * Distance) -> OutputColour = Colour1; OutputColour = Colour2).
 
-% Calculate the gap between two points
-gap((Row1, Col1, _), (Row2, Col2, _), Gap) :-
-    (Row1 = Row2 -> Gap is abs(Col1 - Col2); Gap is abs(Row1 - Row2)).
+% Generate horizontal lines, extending both ways between two colored points
+output_colour(Row, Column, Colour) :-
+    input_colour(Row, C1, P1),
+    input_colour(Row, C2, P2),
+    P1 \= black, P2 \= black,
+    C1 \= C2,
+    between(min(C1, C2), Column, max(C1, C2)),
+    new_colour(C1, P1, C2, P2, Column, Colour).
 
-% Determine the repeated position based on the gap
-repeated_position(Start, Gap, Pos) :-
-    Pos is Start + ((Pos - Start) // Gap) * Gap.
+% Generate vertical lines, extending both ways between two colored points
+output_colour(Row, Column, Colour) :-
+    input_colour(R1, Column, P1),
+    input_colour(R2, Column, P2),
+    P1 \= black, P2 \= black,
+    R1 \= R2,
+    between(min(R1, R2), Row, max(R1, R2)),
+    new_colour(R1, P1, R2, P2, Row, Colour).
 
-% Main predicate to determine the output colour
-output_colour(Row, Col, Colour) :-
-    find_input_colours([(Row1, Col1, Colour1), (Row2, Col2, Colour2)]),
-    get_grid_dimensions(MaxRow, MaxCol),
-    gap((Row1, Col1, Colour1), (Row2, Col2, Colour2), Gap),
-    (
-        % Horizontal propagation
-        (Row1 = Row2 ->
-            (
-                repeated_position(Col1, Gap, Col), Row = Row1, Colour = Colour1;
-                repeated_position(Col2, Gap, Col), Row = Row2, Colour = Colour2
-            )
-        ;
-        % Vertical propagation
-            (
-                repeated_position(Row1, Gap, Row), Col = Col1, Colour = Colour1;
-                repeated_position(Row2, Gap, Row), Col = Col2, Colour = Colour2
-            )
-        )
-    ).
-
-% Default case if no condition is satisfied
+% Default case: unspecified cells are black
 output_colour(_, _, black).
