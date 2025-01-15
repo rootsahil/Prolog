@@ -1,27 +1,40 @@
-% solution_1.pl - Part (b) Solution for Task 1 ('lines')
+% Optimized Helper predicate to find non-black input colours
+find_input_colours([Colour1, Colour2]) :-
+    findall((Row, Col, Colour), (input_colour(Row, Col, Colour), Colour \= black), [Colour1, Colour2]).
 
-% Helper predicate to identify non-black input colours
-find_input_colours([(Row1, Col1, Colour1), (Row2, Col2, Colour2)]) :-
-    findall((Row, Col, Colour), (input_colour(Row, Col, Colour), Colour \= black), Colours),
-    Colours = [(Row1, Col1, Colour1), (Row2, Col2, Colour2)].
+% Optimized Helper predicate to get grid dimensions
+get_grid_dimensions(MaxRow, MaxCol) :-
+    setof(Row, Col^Colour^input_colour(Row, Col, Colour), Rows),
+    setof(Col, Row^Colour^input_colour(Row, Col, Colour), Cols),
+    last(Rows, MaxRow),
+    last(Cols, MaxCol).
 
-% Helper to compute the step between two points (-1, 0, 1)
-step(A, B, Step) :-
-    (A < B -> Step = 1; A > B -> Step = -1; Step = 0).
+% Optimized calculation of the gap between two points
+gap((Row1, Col1, _), (Row2, Col2, _), Gap) :-
+    Gap is max(abs(Row1 - Row2), abs(Col1 - Col2)).
 
-% Draw lines between two points (handles horizontal, vertical, and diagonal)
+% Optimized repeated position calculation
+repeated_position(Start, Gap, Pos) :-
+    Pos is Start + ((Pos - Start) // Gap) * Gap.
+
+% Optimized main predicate to determine the output colour
 output_colour(Row, Col, Colour) :-
-    find_input_colours([(Row1, Col1, Colour1), (Row2, Col2, Colour2)]),
-    step(Row1, Row2, RowStep),
-    step(Col1, Col2, ColStep),
-    draw_line(Row1, Col1, RowStep, ColStep, Colour1, Row, Col, Colour).
+    find_input_colours([Point1, Point2]),
+    gap(Point1, Point2, Gap),
+    (
+        % Horizontal propagation
+        (nth0(0, Point1, Row), nth0(0, Point2, Row) ->
+            (
+                repeated_position(nth0(1, Point1), Gap, Col), Row = nth0(0, Point1), Colour = nth0(2, Point1);
+                repeated_position(nth0(1, Point2), Gap, Col), Row = nth0(0, Point2), Colour = nth0(2, Point2)
+            )
+        ;
+        % Vertical propagation
+            (
+                repeated_position(nth0(0, Point1), Gap, Row), Col = nth0(1, Point1), Colour = nth0(2, Point1);
+                repeated_position(nth0(0, Point2), Gap, Row), Col = nth0(1, Point2), Colour = nth0(2, Point2)
+            )
+    ).
 
-% Recursive line drawing
-draw_line(Row, Col, _, _, Colour, Row, Col, Colour).
-draw_line(Row, Col, RowStep, ColStep, Colour, R, C, Colour) :-
-    NextRow is Row + RowStep,
-    NextCol is Col + ColStep,
-    draw_line(NextRow, NextCol, RowStep, ColStep, Colour, R, C, Colour).
-
-% Default to black if no other condition is satisfied
+% Default case if no condition is satisfied
 output_colour(_, _, black).
